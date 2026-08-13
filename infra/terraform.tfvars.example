@@ -1,0 +1,9 @@
+# Example variable overrides for infra/ - copy to terraform.tfvars and edit.
+# Every variable has a safe default, so nothing here is strictly required.
+# The CI deploy workflow uses the defaults; a local terraform.tfvars only
+# affects runs from your own machine (terraform.tfvars is gitignored).
+
+# aws_region         = "us-east-1"             # must match bootstrap/'s aws_region
+# project_name       = "aws-devsecops-pipeline" # must match bootstrap/'s project_name
+# app_version        = "1.0.0"
+# log_retention_days = 30

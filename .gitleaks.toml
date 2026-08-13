@@ -1,0 +1,14 @@
+# gitleaks configuration.
+#
+# Everything from the default gitleaks ruleset applies. The ONLY exception is
+# examples/insecure/, which contains AWS's official documentation-example
+# credentials (AKIAIOSFODNN7EXAMPLE) precisely so the scanner has something to
+# demonstrate on. Nothing else in this repository may ever be allow-listed -
+# a real leaked key gets rotated, not suppressed.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Intentionally fake, documentation-example credentials used to demo the scanners"
+paths = ['''examples/insecure/.*''']

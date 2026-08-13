@@ -1,0 +1,106 @@
+# CI security gate - runs on every pull request targeting main.
+#
+# Nothing in this workflow touches AWS: it is pure static analysis, so it
+# needs no credentials and only read access to the repository.
+#
+# Scans are strictly scoped to the two directories that actually get deployed
+# (bootstrap/ and infra/). examples/insecure/ is intentionally vulnerable demo
+# code and is NEVER scanned in CI - see the README for how to point the
+# scanners at it locally.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: "1.9.8"
+
+jobs:
+  terraform:
+    name: fmt and validate (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [bootstrap, infra]
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: terraform fmt
+        run: terraform fmt -check -diff -recursive
+        working-directory: ${{ matrix.dir }}
+
+      - name: terraform init (no backend)
+        run: terraform init -backend=false -input=false
+        working-directory: ${{ matrix.dir }}
+
+      - name: terraform validate
+        run: terraform validate
+        working-directory: ${{ matrix.dir }}
+
+  checkov:
+    name: checkov (IaC misconfiguration scan)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # Suppressions live in .checkov.yml, each with a written justification.
+      - name: checkov (bootstrap)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: bootstrap
+          config_file: .checkov.yml
+          quiet: true
+
+      - name: checkov (infra)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra
+          config_file: .checkov.yml
+          quiet: true
+
+  tfsec:
+    name: tfsec (Terraform static analysis)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # Suppressions are inline "#tfsec:ignore:" comments next to the
+      # resources they cover, each with a written justification.
+      - name: tfsec (bootstrap)
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          working_directory: bootstrap
+
+      - name: tfsec (infra)
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          working_directory: infra
+
+  gitleaks:
+    name: gitleaks (secret scan, full history)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks inspects every commit, not just HEAD
+
+      # Uses .gitleaks.toml at the repo root, which allow-lists ONLY the
+      # intentionally fake example key in examples/insecure/.
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,29 @@
+# Checkov configuration for CI scans of bootstrap/ and infra/.
+#
+# Every suppression below is a deliberate, justified decision - never skip a
+# check without writing down why. examples/insecure/ is not covered by this
+# file because CI never scans it (it is intentionally vulnerable demo code).
+
+framework:
+  - terraform
+
+# The demo service is a public, stateless hello endpoint. These checks are
+# right for production workloads and wrong for this deliberately minimal demo:
+skip-check:
+  # Lambda Function URL auth NONE is the documented, accepted design for this
+  # public no-input hello endpoint (see README "Design decisions").
+  - CKV_AWS_258
+  # X-Ray tracing: adds cost and IAM surface for zero value on a hello demo.
+  - CKV_AWS_50
+  # Reserved concurrency: a $0 demo endpoint does not need throttling
+  # guarantees; the account-level default limit is the backstop.
+  - CKV_AWS_115
+  # Dead-letter queue: the function is invoked synchronously via Function URL;
+  # there are no async invocations to dead-letter.
+  - CKV_AWS_116
+  # VPC placement: the function touches no VPC resources; putting it in a VPC
+  # would add NAT cost and cold-start latency for nothing.
+  - CKV_AWS_117
+  # Code signing: overkill for a single-file demo deployed from this repo's
+  # own pipeline; the pipeline itself is the supply-chain control here.
+  - CKV_AWS_272

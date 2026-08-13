@@ -1,0 +1,70 @@
+# Deploy - runs after a push (normally a merged PR) to main.
+#
+# Authentication is pure OIDC: the job requests a short-lived identity token
+# from GitHub, exchanges it with AWS STS for temporary credentials, and
+# assumes the bootstrap-created deploy role. There are no AWS access keys
+# stored in this repository - not even as GitHub secrets.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+# id-token: write lets the job mint the OIDC token; contents: read is needed
+# for checkout. Nothing else.
+permissions:
+  id-token: write
+  contents: read
+
+# One deploy at a time: a second push queues behind the first instead of
+# racing it with a concurrent terraform apply. cancel-in-progress stays false
+# so an in-flight apply is never killed halfway through.
+concurrency:
+  group: deploy-infra
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1 # keep in sync with var.aws_region in infra/ and bootstrap/
+  TF_VERSION: "1.9.8"
+
+jobs:
+  deploy:
+    name: terraform apply (infra)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # AWS_ROLE_ARN is a repository *variable*, not a secret - a role ARN is
+      # an identifier, and the trust policy (not secrecy) is what protects it.
+      # Set it under Settings -> Secrets and variables -> Actions -> Variables.
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: github-actions-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: terraform init
+        run: terraform init -input=false
+
+      - name: terraform plan
+        run: terraform plan -input=false
+
+      - name: terraform apply
+        run: terraform apply -input=false -auto-approve
+
+      - name: Show outputs (function URL)
+        run: terraform output

@@ -1,0 +1,20 @@
+# Copy this file to terraform.tfvars and set your own values before applying.
+# terraform.tfvars is gitignored; this .example file is the only one committed.
+
+# REQUIRED in practice: your GitHub username (or organisation). The deploy
+# role trusts only workflows from github_org/github_repo.
+# github_org = "aminafara123"
+
+# Repository name - keep in sync with the actual repo you push this code to.
+# github_repo = "aws-devsecops-pipeline"
+
+# Region for the Lambda/logs ARN scoping in the deploy policy. Must match
+# var.aws_region in infra/. me-central-1 (UAE) also works if you prefer it.
+# aws_region = "us-east-1"
+
+# Name prefix of the resources infra/ deploys. Must match infra/'s
+# project_name so the deploy policy scoping lines up.
+# project_name = "aws-devsecops-pipeline"
+
+# Name of the role GitHub Actions assumes.
+# deploy_role_name = "github-actions-deploy"
