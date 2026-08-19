@@ -131,7 +131,7 @@ Note: if other pipelines in the account federate GitHub Actions, destroy only th
 
 I'm Al Amin Bashir Afara, I spent seven years in IT (systems administration, infrastructure, and support) before completing a BSc in Computer Science, and I'm now focused on cloud security engineering on AWS. I'm open to remote cloud engineering and cloud security roles.
 
-GitHub: https://github.com/aminafara123 · Email: aminafara123@gmail.com
+GitHub: https://github.com/aminafara123 · LinkedIn: https://www.linkedin.com/in/aminafara · Email: aminafara123@gmail.com
 
 ## License
 
